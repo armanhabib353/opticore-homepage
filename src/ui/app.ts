@@ -3,9 +3,9 @@ import { Spring, clamp, ease } from '../physics/spring';
 import { Glass, GlassStyle, Label } from './glass';
 
 // ------------------------------------------------------------------ styles
-const S_START: GlassStyle = { frost: 0.88, tint: 0.2, shadow: 0.42, sheen: 0.07, bezel: 16, refract: 13, dispersion: 0.12, spill: 0.55, iris: 0 };
-const S_PILL: GlassStyle = { frost: 0.85, tint: 0.24, shadow: 0.3, sheen: 0.06, bezel: 13, refract: 10, dispersion: 0.1, spill: 0.5, iris: 0 };
-const S_OPT: GlassStyle = { frost: 0.85, tint: 0.26, shadow: 0.26, sheen: 0.06, bezel: 12, refract: 9, dispersion: 0.1, spill: 0.45, iris: 0 };
+const S_START: GlassStyle = { frost: 0.88, tint: 0.06, shadow: 0.42, sheen: 0, bezel: 16, refract: 13, dispersion: 0.12, spill: 0.55, iris: 0 };
+const S_PILL: GlassStyle = { frost: 0.85, tint: 0.08, shadow: 0.3, sheen: 0, bezel: 13, refract: 10, dispersion: 0.1, spill: 0.5, iris: 0 };
+const S_OPT: GlassStyle = { frost: 0.85, tint: 0.08, shadow: 0.26, sheen: 0, bezel: 12, refract: 9, dispersion: 0.1, spill: 0.45, iris: 0 };
 const S_PANEL: GlassStyle = { frost: 1.0, tint: 0.14, shadow: 0.5, sheen: 0.045, bezel: 24, refract: 18, dispersion: 0.1, spill: 0.3, iris: 0 };
 
 type Mode = 'intro' | 'idle' | 'form';
@@ -200,9 +200,10 @@ export class App {
     // split: drops fly to both sides, separating into 2-3 droplets
     this.later(ch, t0 + (o.keep ? 140 : 60), () => hs.forEach((hh, j) => {
       const side = j === 0 ? -1 : j === 1 ? 1 : 0;
-      const reach = j < 2 ? 0.3 : 0.17;
-      hh.x.to(x + side * w * reach, 135 + j * 10, 11.5);
       const d = drop * (j < 2 ? 0.85 : 0.7);
+      const gap = drop * 0.2;                       // small gap → a thin liquid neck bridges it
+      const off = j < 2 ? drop / 2 + (d * 1.08) / 2 + gap : 0;
+      hh.x.to(x + side * off, 135 + j * 10, 11.5);
       hh.w.to(d * 1.08, 160, 12); hh.h.to(d, 160, 11); hh.r.to(d / 2, 160, 12);
       hh.dy.kick((side || 1) * h * bob * (j < 2 ? 1 : -0.9));
     }));
@@ -235,8 +236,8 @@ export class App {
     const m = this.main;
     m.snapStyle(S_START);
     m.glow.snap(0.2).to(0, 60, 14);
-    this.kCtl.snap(st.h * 0.5);
-    this.later('seq', 420, () => this.kCtl.to(10, 8, 5.6));
+    this.kCtl.snap(st.h * 0.95 * 0.62);
+    this.later('seq', 520, () => this.kCtl.to(10, 8, 5.6));
     this.splash('seq', m, st.x, st.y, st.w, st.h, st.h / 2, [this.hl[0], this.hl[1], this.hl[2]], { style: S_START });
     const lb = this.lblStart;
     lb.blur.snap(14); lb.op.snap(0); lb.sc.snap(0.9); lb.reveal = 0;
@@ -259,16 +260,16 @@ export class App {
     p.style(S_PANEL, 60, 15);
     p.dx.snap(0); p.dy.snap(0); p.sc.snap(1);
     p.glow.snap(0.5).to(0, 50, 13);
-    this.kPanel.snap(L.panel.h * 0.16);
-    this.later('seq', 520, () => this.kPanel.to(1, 6, 4.9));
+    this.kPanel.snap(Math.min(L.panel.h * 0.4, L.panel.w * 0.2) * 0.62);
+    this.later('seq', 560, () => this.kPanel.to(1, 6, 4.9));
     this.splash('seq', p, L.panel.x, L.panel.y, L.panel.w, L.panel.h, L.panel.r, this.ph, { style: S_PANEL, from, big: true });
     p.enabled = true;
 
     // the Start button gathers into a drop and re-splashes as the select pill
     this.lblStart.hide();
     m.style(S_PILL, 80, 17);
-    this.kCtl.snap(L.pill.h * 0.46);
-    this.later('seq', 560, () => this.kCtl.to(10, 8, 5.6));
+    this.kCtl.snap(L.pill.h * 0.95 * 0.62);
+    this.later('seq', 620, () => this.kCtl.to(10, 8, 5.6));
     this.splash('seq', m, L.panel.x, L.closed.sel, L.pill.w, L.pill.h, L.pill.h / 2, [this.hl[0], this.hl[1]],
       { style: S_PILL, keep: true, delay: 60 });
     this.later('seq', 620, () => this.lblSelect.show(90, 17));
@@ -276,8 +277,10 @@ export class App {
     // "skip" falls out of it as its own drop and splashes open
     s.snapStyle(S_PILL);
     s.pres.snap(0);
-    this.splash('seq', s, L.panel.x, L.closed.skip, L.pill.w, L.pill.h, L.pill.h / 2, [this.hl[2], this.hl[3]],
-      { style: S_PILL, from, delay: 170 });
+    this.later('seq', 150, () => {
+      this.splash('seq', s, L.panel.x, L.closed.skip, L.pill.w, L.pill.h, L.pill.h / 2, [this.hl[2], this.hl[3]],
+        { style: S_PILL, from: [m.x.v, m.y.v] });
+    });
     this.later('seq', 720, () => this.lblSkip.show(90, 17));
     s.enabled = true;
 
@@ -357,8 +360,9 @@ export class App {
       this.later('dd', 520 + i * 60, () => l.show(95, 17));
       o.enabled = true;
     });
-    this.kCtl.snap(L.pill.oh * 0.4);
-    this.later('dd', 360, () => this.kCtl.to(6, 12, 6.8));
+    const rowGap = L.open.opts[1] - L.open.opts[0] - L.pill.oh * 0.95;
+    this.kCtl.snap(Math.max(L.pill.oh * 0.95 * 0.62, rowGap * 2.0));
+    this.later('dd', 430, () => this.kCtl.to(6, 13, 7.2));
   }
 
   closeDropdown(choice: number) {
