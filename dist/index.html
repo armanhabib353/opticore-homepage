@@ -270,7 +270,7 @@ void main(){
     g += inner * f.c.w;
     // the edge zone looks a little darker where the thick glass refracts
     float band = smoothstep(0.0, 0.25, x) * (1.0 - smoothstep(0.35, 1.0, x));
-    g *= 1.0 - band * 0.055 * (1.0 - f.b.z);
+    g *= 1.0 - band * 0.055 * (1.0 - f.b.z) * smoothstep(18.0, 24.0, bez);   // panel only: buttons stay even
     g -= pow(edge, 4.0) * 0.035 * back;
     // press: lit from within
     g = mix(g, vec3(0.975, 0.978, 0.985), f.b.z * 0.78 * (1.0 - 0.72 * clamp(hold, 0.0, 1.0)));
